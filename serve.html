@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Round Robin Serving Output</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <style>
+        body {
+            background: #18122B;
+            color: #F7EFE5;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .output-container {
+            max-width: 600px;
+            margin: 60px auto;
+            background: #393053;
+            border-radius: 18px;
+            border: 2.5px solid #7F9F80;
+            box-shadow: 0 4px 24px #0004;
+            padding: 36px 32px;
+        }
+        .output-title {
+            font-size: 2em;
+            font-weight: 900;
+            color: #A3C9A8;
+            margin-bottom: 28px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+        .log-list {
+            background: #2A2438;
+            border: 2px solid #A3C9A8;
+            border-radius: 10px;
+            padding: 18px 16px;
+            font-size: 1.08em;
+        }
+        .log-list b {
+            color: #A3C9A8;
+        }
+        .reset-btn {
+            margin-top: 24px;
+            background: linear-gradient(90deg, #A3C9A8 60%, #7F9F80 100%);
+            color: #18122B;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 22px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            box-shadow: 0 2px 8px #0002;
+            transition: background 0.2s;
+        }
+        .reset-btn:hover {
+            background: linear-gradient(90deg, #7F9F80 60%, #A3C9A8 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="output-container">
+        <div class="output-title">Output:</div>
+        <div class="log-list" id="logList"></div>
+        <button class="reset-btn" onclick="resetLog()">Reset</button>
+    </div>
+    <script>
+        function renderLog() {
+            const log = JSON.parse(localStorage.getItem('rr_serving_log') || '[]');
+            const logList = document.getElementById('logList');
+            if (log.length === 0) {
+                logList.innerHTML = "<i>No activity yet.</i>";
+            } else {
+                logList.innerHTML = log.join('<br>');
+            }
+        }
+        function resetLog() {
+            localStorage.removeItem('rr_serving_log');
+            renderLog();
+        }
+        renderLog();
+    </script>
+</body>
+</html>

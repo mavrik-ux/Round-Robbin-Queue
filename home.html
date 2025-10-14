@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Round Robin Ticket Service Desk</title>
+  <style>
+    /* ======== General Page Style ======== */
+    body {
+      background: #f5f6f8; /* Light greyish-white background */
+      color: #1e293b; /* Dark grey text */
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 0;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    /* ======== Panels ======== */
+    .left-section,
+    .right-section.queue-column {
+      background: #ffffff; /* Slightly darker white */
+      border-radius: 12px;
+      border: 1.8px solid #3b82f6; /* Thin blue border */
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .left-section {
+      padding: 36px 32px;
+      width: 420px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .right-section.queue-column {
+      padding: 36px 28px;
+      width: 340px;
+      min-height: 420px;
+    }
+
+    /* ======== Title ======== */
+    .title {
+      font-size: 1.8em;
+      font-weight: 900;
+      color: #0d47a1; /* Dark blue */
+      margin-bottom: 28px;
+      text-align: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* ======== Inputs ======== */
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0 18px 0;
+      border: 1.5px solid #ccc;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 1em;
+      transition: border 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border: 1.5px solid #3b82f6;
+      box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+      outline: none;
+    }
+
+    /* ======== Buttons ======== */
+    .button-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .blue-btn {
+      background: #3b82f6; /* Solid blue */
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 22px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1em;
+      transition: background 0.2s;
+    }
+
+    .blue-btn:hover {
+      background: #2563eb; /* Darker blue */
+    }
+
+    #resetBtn {
+      background: #ef4444; /* Solid red */
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 22px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1em;
+      transition: background 0.2s;
+      margin-top: 24px;
+    }
+
+    #resetBtn:hover {
+      background: #dc2626; /* Darker red */
+    }
+
+    /* ======== Queue & Output Boxes ======== */
+    .customer-list-box {
+      background: #fafafa;
+      border: 1.5px solid #3b82f6;
+      border-radius: 8px;
+      padding: 18px 16px;
+      min-height: 80px;
+      font-size: 1.05em;
+      margin-top: 10px;
+      box-shadow: 0 0 5px rgba(59, 130, 246, 0.08);
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 4px 0;
+    }
+
+    .queue-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background: #3b82f6;
+      border-radius: 50%;
+      margin-right: 10px;
+    }
+
+    .queue-name {
+      font-weight: 600;
+      color: #0f172a;
+      margin-right: 8px;
+    }
+
+    .queue-tickets {
+      color: #475569;
+      font-size: 0.95em;
+    }
+
+    i {
+      color: #6b7280;
+    }
+
+    /* ======== Modal ======== */
+    #outputModal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(245, 246, 248, 0.95);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #outputModal > div {
+      background: #ffffff;
+      border-radius: 12px;
+      border: 2px solid #3b82f6;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+      padding: 36px 32px;
+      max-width: 600px;
+      margin: auto;
+      color: #1e293b;
+    }
+
+    #modalLog {
+      background: #fafafa;
+      border: 1.5px solid #3b82f6;
+      border-radius: 8px;
+      padding: 18px 16px;
+      font-size: 1.05em;
+      max-height: 300px;
+      overflow-y: auto;
+      box-shadow: 0 0 5px rgba(59, 130, 246, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Left Panel -->
+    <div class="left-section">
+      <div class="title">ROUND ROBIN TICKET SERVICE DESK</div>
+
+      <form id="customerForm" autocomplete="off">
+        <input type="text" id="name" required placeholder="Customer Name">
+        <input type="number" id="tickets" min="1" required placeholder="Tickets Needed">
+        <div class="button-row">
+          <input type="submit" value="Add Customer" class="blue-btn">
+        </div>
+      </form>
+
+      <form id="serveForm">
+        <div class="button-row">
+          <button type="submit" class="blue-btn">Start Serving</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-section queue-column">
+      <div class="customer-list-box" id="queueBox">
+        <b>Customers Added:</b><br>
+        <i>No customers in queue.</i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Output -->
+  <div id="outputModal">
+    <div>
+      <div style="font-size:1.6em; font-weight:800; color:#0d47a1; margin-bottom:24px; text-align:center;">
+        Output:
+      </div>
+      <div id="modalLog"></div>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const queue = [];
+    const TIME_SLICE = 5;
+
+    function updateQueueDisplay() {
+      const queueBox = document.getElementById('queueBox');
+      if (queue.length === 0) {
+        queueBox.innerHTML = `<b>Customers Added:</b><br><i>No customers in queue.</i>`;
+      } else {
+        queueBox.innerHTML = `<b>Customers Added:</b><br>` + queue.map(c =>
+          `<div class="queue-item">
+              <span class="queue-dot"></span>
+              <span class="queue-name">${c.name}</span>
+              <span class="queue-tickets">(${c.tickets} ticket${c.tickets > 1 ? 's' : ''})</span>
+          </div>`
+        ).join('');
+      }
+    }
+
+    document.getElementById('customerForm').onsubmit = function(e) {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const tickets = parseInt(document.getElementById('tickets').value, 10);
+      if (name && tickets > 0) {
+        queue.push({ name, tickets });
+        updateQueueDisplay();
+        this.reset();
+      }
+    };
+
+    document.getElementById('serveForm').onsubmit = function(e) {
+      e.preventDefault();
+      if (queue.length === 0) {
+        alert("No customers in queue!");
+        return;
+      }
+
+      let log = [];
+      let q = queue.slice();
+      queue.length = 0;
+
+      while (q.length > 0) {
+        let customer = q.shift();
+        let serve = Math.min(TIME_SLICE, customer.tickets);
+        customer.tickets -= serve;
+        log.push(`✅ Serving <b>${customer.name}</b> → <b>${serve}</b> ticket(s)`);
+        if (customer.tickets > 0) {
+          log.push(`↩ <b>${customer.name}</b> still needs <b>${customer.tickets}</b> ticket(s), rejoining queue`);
+          q.push(customer);
+        } else {
+          log.push(`🎉 <b>${customer.name}</b> is fully served!`);
+        }
+      }
+
+      log.push("✔ All customers served. Desk Closed.");
+      updateQueueDisplay();
+      document.getElementById('modalLog').innerHTML = log.join('<br>');
+      document.getElementById('outputModal').style.display = 'flex';
+    };
+
+    document.getElementById('resetBtn').onclick = function() {
+      queue.length = 0;
+      updateQueueDisplay();
+      document.getElementById('outputModal').style.display = 'none';
+    };
+
+    updateQueueDisplay();
+  </script>
+</body>
+</html>
